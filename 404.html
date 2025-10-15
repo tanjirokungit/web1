@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline-First Web Page</title>
+    <style>
+      /* Custom styles using clean CSS */
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap");
+
+      /* Body and Global Layout */
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f4f7fa;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        margin: 0;
+      }
+
+      /* Container (#app-container) */
+      #app-container {
+        width: 100%;
+        max-width: 640px;
+        background-color: #ffffff;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1),
+          0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        border-radius: 1rem;
+        padding: 2.5rem;
+        transition: all 0.3s ease-in-out;
+      }
+      @media (max-width: 768px) {
+        #app-container {
+          padding: 1.5rem;
+        }
+      }
+
+      /* Header/Status Indicator */
+      .header-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+      }
+      .app-title {
+        font-size: 1.875rem;
+        font-weight: 800;
+        color: #1f2937;
+      }
+
+      /* Status Indicator Base */
+      #status-indicator {
+        padding: 0.25rem 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border-radius: 9999px;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1),
+          0 1px 2px 0 rgba(0, 0, 0, 0.06);
+      }
+
+      /* Online Content Styling */
+      .online-section {
+        display: block; /* Default to show */
+        margin-bottom: 1rem;
+      }
+      .online-section h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #4f46e5;
+        margin-bottom: 1rem;
+      }
+      .online-section p.lead-text {
+        color: #374151;
+        line-height: 1.625;
+        margin-bottom: 1rem;
+      }
+      .online-section p.italic-text {
+        font-size: 0.875rem;
+        color: #6b7280;
+        font-style: italic;
+        margin-bottom: 1rem;
+      }
+      .online-card {
+        padding: 1rem;
+        background-color: #eef2ff;
+        border-radius: 0.5rem;
+        border: 1px solid #c7d2fe;
+      }
+      .online-card p {
+        color: #4338ca;
+        font-weight: 500;
+      }
+      .current-time {
+        font-family: monospace;
+        color: #3730a3;
+      }
+
+      /* Offline Fallback Content Styling */
+      #offline-fallback {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        border: 4px dashed #fca5a5;
+        background-color: #fef2f2;
+        border-radius: 0.75rem;
+        display: none; /* Initial state: hidden */
+        text-align: center;
+      }
+      .offline-flex {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .offline-icon {
+        height: 4rem;
+        width: 4rem;
+        color: #ef4444;
+        margin-bottom: 1rem;
+      }
+      .offline-flex h2 {
+        font-size: 1.875rem;
+        font-weight: 800;
+        color: #b91c1c;
+        margin-bottom: 0.5rem;
+      }
+      .offline-flex p.lead-text {
+        font-size: 1.125rem;
+        color: #dc2626;
+      }
+      .offline-flex p.small-text {
+        margin-top: 0.75rem;
+        color: #ef4444;
+        font-size: 0.875rem;
+      }
+
+      /* --- SKELETON LOADING STYLES --- */
+      @keyframes pulse {
+        0% {
+          background-color: rgba(200, 200, 200, 0.5);
+        }
+        50% {
+          background-color: rgba(220, 220, 220, 0.8);
+        }
+        100% {
+          background-color: rgba(200, 200, 200, 0.5);
+        }
+      }
+
+      #skeleton-loader {
+        display: none; /* Initial state: hidden, controlled by JS */
+        padding: 1rem 0;
+      }
+
+      .skeleton-line {
+        height: 15px;
+        margin-bottom: 10px;
+        background-color: #e0e0e0;
+        border-radius: 4px;
+        animation: pulse 1.5s infinite ease-in-out;
+      }
+      .skeleton-title {
+        width: 60%;
+        height: 30px;
+        margin-bottom: 20px;
+      }
+      .skeleton-text-lg {
+        width: 95%;
+      }
+      .skeleton-text-lg[style*="80%"] {
+        /* Targeting the line with inline style for 80% width */
+        width: 80% !important;
+      }
+      .skeleton-line[style*="50px"] {
+        /* Targeting the line with inline style for 50px height */
+        height: 50px !important;
+      }
+      .skeleton-text-sm {
+        width: 40%;
+      }
+      /* --- END SKELETON STYLES --- */
+    </style>
+  </head>
+  <body>
+    <div id="app-container">
+      <!-- Connection Status Indicator -->
+      <div class="header-flex">
+        <h1 class="app-title">Offline-First App</h1>
+        <span id="status-indicator"></span>
+      </div>
+
+      <!-- 0. Skeleton Loader (Shown while loading) -->
+      <div id="skeleton-loader">
+        <div class="skeleton-line skeleton-title"></div>
+        <div class="skeleton-line skeleton-text-lg"></div>
+        <div class="skeleton-line skeleton-text-lg" style="width: 80%"></div>
+        <div class="skeleton-line skeleton-text-lg"></div>
+        <div class="skeleton-line" style="height: 50px; width: 100%"></div>
+        <div class="skeleton-line skeleton-text-sm"></div>
+      </div>
+
+      <!-- 1. Online Content (Shown when connected) -->
+      <div id="online-content" class="online-section">
+        <h2>📡 Main Application Content</h2>
+        <p class="lead-text">
+          This content is served from the network when online, or from the
+          browser's temporary cache if you attempt a refresh while offline.
+        </p>
+        <p class="italic-text">
+          Try disconnecting your Wi-Fi or switching your browser to "Offline
+          Mode" to see the status change!
+        </p>
+        <div class="online-card">
+          <p>
+            Current Time (Network Dependent):
+            <span id="current-time" class="current-time">Loading...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. Offline Fallback Content (Shown when network connection is lost) -->
+      <div id="offline-fallback">
+        <div class="offline-flex">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="offline-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+          <h2>You Are Offline</h2>
+          <p class="lead-text">
+            Network requests are failing. The content below is the cached
+            version of the app.
+          </p>
+          <p class="small-text">
+            This default page ensures you always have something to see.
+            Reconnect to access the latest updates.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const statusIndicator = document.getElementById("status-indicator");
+        const offlineFallback = document.getElementById("offline-fallback");
+        const onlineContent = document.getElementById("online-content");
+        const currentTimeEl = document.getElementById("current-time");
+        const skeletonLoader = document.getElementById("skeleton-loader");
+
+        // --- 1. UI and Connectivity Status Update ---
+
+        const updateStatus = () => {
+          if (navigator.onLine) {
+            statusIndicator.textContent = "Online";
+            statusIndicator.style.backgroundColor = "#d1fae5"; // green-100
+            statusIndicator.style.color = "#065f46"; // green-700
+          } else {
+            statusIndicator.textContent = "Offline";
+            statusIndicator.style.backgroundColor = "#fee2e2"; // red-100
+            statusIndicator.style.color = "#991b1b"; // red-700
+          }
+        };
+
+        // Function to manage the visibility of the three primary states
+        const displayContent = (state) => {
+          // Hide all first
+          offlineFallback.style.display = "none";
+          onlineContent.style.display = "none";
+          skeletonLoader.style.display = "none";
+
+          if (state === "LOADING") {
+            skeletonLoader.style.display = "block";
+          } else if (state === "OFFLINE") {
+            offlineFallback.style.display = "block";
+          } else if (state === "ONLINE") {
+            onlineContent.style.display = "block";
+          }
+        };
+
+        // --- Fake "Network" call to demonstrate content loading failure ---
+        const fetchData = async () => {
+          // 1. Enter loading state immediately
+          displayContent("LOADING");
+          currentTimeEl.textContent = "Fetching current time...";
+          updateStatus(); // Update status indicator based on current network status
+
+          // 2. Simulate network delay
+          await new Promise((resolve) => setTimeout(resolve, 500));
+
+          // 3. Determine final state and display content
+          if (navigator.onLine) {
+            // Successful fetch and online
+            const now = new Date().toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            });
+            currentTimeEl.textContent = now;
+            displayContent("ONLINE");
+          } else {
+            // Offline: show the dedicated offline content
+            currentTimeEl.textContent = "Not available (Offline)";
+            displayContent("OFFLINE");
+          }
+        };
+
+        window.addEventListener("online", fetchData);
+        window.addEventListener("offline", fetchData);
+
+        // Initial load
+        updateStatus();
+        fetchData();
+
+        // --- Removed Service Worker Registration due to "blob:" protocol error ---
+        // The service worker logic that failed registration has been removed
+        // as Service Workers cannot reliably be registered from dynamically created
+        // Blob/Data URLs in sandboxed environments like this one.
+        // The offline detection now relies solely on navigator.onLine.
+      });
+    </script>
+  </body>
+</html>
